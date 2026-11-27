@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="SpeakerView"
-config/version="1.0.3"
+config/version="1.0.4"
 run/main_scene="res://scenes/speakerview.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/image="uid://bqaq0ue2wtkqe"
