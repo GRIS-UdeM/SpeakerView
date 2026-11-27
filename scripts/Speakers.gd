@@ -6,6 +6,8 @@ const COLOR_DARK_SPEAKER: Color = Color(0.3, 0.3, 0.3)
 const COLOR_BLACK_SPEAKER: Color = Color(0.0, 0.0, 0.0)
 const COLOR_SPEAKER_SELECT: Color = Color(1.0, 0.64, 0.09)
 const MAX_NUM_SPEAKERS: int = 256
+## Must match the "transparency" of the Cube node in scenes/cube_edges.tscn.
+const EDGES_DEFAULT_TRANSPARENCY: float = 0.35
 
 var project_num_speakers: int = 0
 var speakers_scenes: Array
@@ -52,6 +54,35 @@ func set_speaker_properties_from_data(speaker:Node3D, data: Variant):
 	speaker.spk_is_selected = spk_is_selected
 	speaker.spk_is_direct_out_only = spk_is_direct_out_only
 
+	# Optional custom color at index 6. Absent means default look.
+	if data.size() > 6 and data[6] is Array and data[6].size() >= 3:
+		speaker.spk_color = color_from_array(data[6])
+	else:
+		speaker.spk_color = null
+
+func color_from_array(c: Array) -> Color:
+	var alpha = c[3] if c.size() > 3 else 1.0
+	return Color(c[0], c[1], c[2], alpha)
+
+func get_speaker_color_material(speaker) -> StandardMaterial3D:
+	if speaker.spk_color_mat == null:
+		speaker.spk_color_mat = StandardMaterial3D.new()
+		speaker.spk_color_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var color: Color = speaker.spk_color
+	if speaker.spk_is_direct_out_only:
+		color = color.darkened(0.5)
+	speaker.spk_color_mat.albedo_color = color
+	return speaker.spk_color_mat
+
+func get_speaker_color_edges_material(speaker) -> StandardMaterial3D:
+	## Edges use the pure speaker color
+	if speaker.spk_color_edges_mat == null:
+		speaker.spk_color_edges_mat = StandardMaterial3D.new()
+		speaker.spk_color_edges_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var c: Color = speaker.spk_color
+	speaker.spk_color_edges_mat.albedo_color = Color(c.r, c.g, c.b, 1.0)
+	return speaker.spk_color_edges_mat
+
 func populate_speakers(data: Variant):
 	for i in range(1, project_num_speakers + 1):
 		var instance = spk_scn.instantiate()
@@ -89,11 +120,18 @@ func update_speaker_display(speaker, spk_alpha=null):
 	var cube_edges = speaker.get_node("cube/cube_edges")
 	var cube_edges_mesh = cube_edges.get_node("Cube")
 
+	cube_edges_mesh.transparency = 0.1 if speaker.spk_is_selected else EDGES_DEFAULT_TRANSPARENCY
+
 	if speaker.spk_is_selected:
 		cube.material_override = spk_cube_mat_selected
 		cube_edges_mesh.material_override = spk_cube_edges_mat_selected
 		# Transparent is 0 in SG and 1 in Godot.
 		cube.transparency = 0.0
+	elif speaker.spk_color != null:
+		cube.material_override = get_speaker_color_material(speaker)
+		cube_edges_mesh.material_override = get_speaker_color_edges_material(speaker)
+		# Transparent is 0 in SG and 1 in Godot.
+		cube.transparency = transparency
 	elif speaker.spk_is_direct_out_only:
 		cube.material_override = spk_cube_dark_mat
 		cube_edges_mesh.material_override = spk_cube_edges_mat
@@ -230,6 +268,11 @@ func update_single_speaker(speaker_number, prop_name, prop_value):
 			spk_alpha = prop_value
 		"center_position":
 			matching_speaker.center_position = Vector3(prop_value[0], prop_value[2], prop_value[1]) * speakerview_node.SG_SCALE
+		"color":
+			if prop_value is Array and prop_value.size() >= 3:
+				matching_speaker.spk_color = color_from_array(prop_value)
+			else:
+				matching_speaker.spk_color = null
 
 	update_speaker_display(matching_speaker, spk_alpha)
 

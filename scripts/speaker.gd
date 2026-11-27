@@ -4,6 +4,12 @@ extends Node3D
 @export var spk_is_selected: bool
 @export var spk_is_direct_out_only: bool
 #@export var spk_alpha: float
+## Custom speaker color sent by SpatGRIS, or null for the default look.
+var spk_color = null
+## Per-speaker material used when spk_color is set (created lazily).
+var spk_color_mat: StandardMaterial3D = null
+## Per-speaker edges material used when spk_color is set (created lazily).
+var spk_color_edges_mat: StandardMaterial3D = null
 
 var speaker_number_mesh
 
